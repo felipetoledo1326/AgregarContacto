@@ -18,8 +18,8 @@ Como Arquitecto de Soluciones, el objetivo no fue solo cumplir con un CRUD bási
   2. Evita el anti-patrón de lanzar Excepciones para control de flujo lógico. Las excepciones (ej. `throw new Exception("Teléfono duplicado")`) consumen muchos recursos de CPU. El patrón Result es mucho más veloz y predecible.
 
 ### 3. Persistencia Segura en Memoria (`Services/ContactService.cs`)
-- **Qué se hizo:** Uso de `ConcurrentDictionary` y generación atómica de IDs con `Interlocked.Increment`.
-- **Por qué:** Un `List` o `Dictionary` estándar fallaría y lanzaría excepciones de colisión bajo concurrencia. `ConcurrentDictionary` maneja las lecturas sin bloqueos. Para la creación del ID, usar `.Count + 1` genera *Race Conditions* bajo estrés; por ello, `Interlocked.Increment(ref _currentId)` asegura que la asignación del ID sea una operación atómica a nivel de CPU.
+- **Qué se hizo:** Uso de `ConcurrentDictionary`, generación atómica de IDs con `Interlocked.Increment` y resolución de *Race Conditions* (TOCTOU) con la nueva primitiva `System.Threading.Lock` de C# 13 (.NET 9).
+- **Por qué:** Un `List` o `Dictionary` estándar fallaría y lanzaría excepciones de colisión bajo concurrencia. `ConcurrentDictionary` maneja las lecturas sin bloqueos. Para la creación del ID, usar `.Count + 1` genera *Race Conditions* bajo estrés; por ello, `Interlocked.Increment(ref _currentId)` asegura que la asignación del ID sea una operación atómica a nivel de CPU. Adicionalmente, la validación de existencia telefónica (`.Any()`) junto a la inserción (`.TryAdd()`) no era atómica en sí misma; se encapsuló en un scope transaccional utilizando el nuevo `System.Threading.Lock`, eliminando el *overhead* de *allocations* del *Object Header* propio de los bloqueos antiguos `lock(object)`.
 
 ### 4. Manejo de Excepciones Moderno (`Infrastructure/GlobalExceptionHandler.cs`)
 - **Qué se hizo:** Implementación de la interfaz `IExceptionHandler` de .NET 8.

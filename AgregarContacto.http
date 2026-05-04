@@ -1,6 +1,28 @@
-@AgregarContacto_HostAddress = http://localhost:5261
+@AgregarContacto_HostAddress = https://localhost:7123
 
-GET {{AgregarContacto_HostAddress}}/weatherforecast/
+### Listar todos los contactos
+GET {{AgregarContacto_HostAddress}}/api/contactos
 Accept: application/json
 
-###
+### Obtener contacto por ID
+# @name GetById
+GET {{AgregarContacto_HostAddress}}/api/contactos/1
+Accept: application/json
+
+### Crear un nuevo contacto
+POST {{AgregarContacto_HostAddress}}/api/contactos
+Content-Type: application/json
+
+{
+  "nombre": "Juan Perez",
+  "telefono": "555-0199"
+}
+
+### Intentar crear un contacto duplicado (Prueba de Resiliencia)
+POST {{AgregarContacto_HostAddress}}/api/contactos
+Content-Type: application/json
+
+{
+  "nombre": "Juan Perez",
+  "telefono": "555-0199"
+}

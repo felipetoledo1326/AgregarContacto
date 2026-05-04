@@ -10,6 +10,7 @@ namespace AgregarContacto.Services;
 public sealed class ContactService : IContactService
 {
     private readonly ConcurrentDictionary<int, Contacto> _contactos = new();
+    private readonly Lock _syncLock = new();
     private int _currentId;
 
     public IEnumerable<Contacto> GetAll() => _contactos.Values;
@@ -26,13 +27,16 @@ public sealed class ContactService : IContactService
         if (string.IsNullOrWhiteSpace(nombre) || string.IsNullOrWhiteSpace(telefono))
             return Result<Contacto>.Failure("Nombre y Teléfono son obligatorios.");
 
-        if (_contactos.Values.Any(c => c.Telefono == telefono))
-            return Result<Contacto>.Failure("CONFLICT: El teléfono ya existe.");
+        lock (_syncLock)
+        {
+            if (_contactos.Values.Any(c => c.Telefono == telefono))
+                return Result<Contacto>.Failure("CONFLICT: El teléfono ya existe.");
 
-        int newId = Interlocked.Increment(ref _currentId);
-        var nuevoContacto = new Contacto(newId, nombre, telefono);
-        
-        _contactos.TryAdd(newId, nuevoContacto);
-        return Result<Contacto>.Success(nuevoContacto);
+            int newId = Interlocked.Increment(ref _currentId);
+            var nuevoContacto = new Contacto(newId, nombre, telefono);
+            
+            _contactos.TryAdd(newId, nuevoContacto);
+            return Result<Contacto>.Success(nuevoContacto);
+        }
     }
 }
